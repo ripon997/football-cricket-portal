@@ -10,7 +10,7 @@ import {
   Goal,
 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { formatDateMedium, formatTime12h } from "@/lib/date";
+import { formatMatchDateRange, formatTime12h } from "@/lib/date";
 import {
   buildAdminMatchesHref,
   hasAdminFilters,
@@ -125,9 +125,9 @@ export default async function AdminMatchesPage({
                     <TableCell>
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground">
                         {isCricket ? (
-                          <CircleDot className="size-3.5 text-sky-400" aria-hidden="true" />
+                          <CircleDot className="size-3.5 text-cricket" aria-hidden="true" />
                         ) : (
-                          <Goal className="size-3.5 text-primary" aria-hidden="true" />
+                          <Goal className="size-3.5 text-football" aria-hidden="true" />
                         )}
                         {match.sport}
                       </span>
@@ -145,7 +145,9 @@ export default async function AdminMatchesPage({
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
                       <time dateTime={match.matchDate}>
-                        {formatDateMedium(match.matchDate)}
+                        {formatMatchDateRange(match.matchDate, match.endDate, {
+                          includeYear: true,
+                        })}
                       </time>
                     </TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">

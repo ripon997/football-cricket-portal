@@ -23,6 +23,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { LogoutButton } from "@/components/admin/logout-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface AdminShellProps {
   admin: { name: string; email: string };
@@ -125,8 +126,9 @@ export function AdminShell({ admin, children }: AdminShellProps) {
     <div className="min-h-dvh bg-background">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-card/60 p-4 lg:flex">
-        <div className="px-1 py-2">
+        <div className="flex items-center justify-between gap-2 px-1 py-2">
           <Brand />
+          <ThemeToggle />
         </div>
         <nav aria-label="Admin" className="mt-6 flex-1">
           <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -148,24 +150,29 @@ export function AdminShell({ admin, children }: AdminShellProps) {
         {/* Mobile top bar */}
         <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
           <Brand />
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="Open admin menu"
-              >
-                <Menu className="size-5" aria-hidden="true" />
-              </Button>
-            </SheetTrigger>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Open admin menu"
+                >
+                  <Menu className="size-5" aria-hidden="true" />
+                </Button>
+              </SheetTrigger>
             <SheetContent side="left" className="flex w-72 flex-col p-4">
               <SheetHeader className="p-1 text-left">
                 <SheetTitle className="sr-only">Admin navigation</SheetTitle>
                 <SheetDescription className="sr-only">
                   Dashboard, matches and account actions.
                 </SheetDescription>
-                <Brand />
+                <div className="flex items-center justify-between gap-2">
+                  <Brand />
+                  <ThemeToggle />
+                </div>
               </SheetHeader>
               <nav aria-label="Admin" className="mt-6 flex-1">
                 <NavLinks
@@ -182,7 +189,8 @@ export function AdminShell({ admin, children }: AdminShellProps) {
               </nav>
               <AccountBlock admin={admin} />
             </SheetContent>
-          </Sheet>
+            </Sheet>
+          </div>
         </header>
 
         <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">

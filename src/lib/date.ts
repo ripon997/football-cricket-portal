@@ -30,9 +30,6 @@ function getDhakaParts(date: Date): { year: number; month: number; day: number }
 }
 
 const MS_PER_HOUR = 60 * 60 * 1000;
-// Bangladesh is UTC+6 (no DST). A "YYYY-MM-DD" at 12:00 Dhaka equals that UTC
-// instant minus 6 hours. Using noon avoids any edge-of-offset ambiguity.
-const DHAKA_OFFSET_MS = 6 * MS_PER_HOUR;
 
 /**
  * Return today's date in Asia/Dhaka as "YYYY-MM-DD".
@@ -52,11 +49,36 @@ export function addDays(dateStr: string, n: number): string {
   }
 
   const [year, month, day] = dateStr.split("-").map(Number);
-  // Instant for `dateStr` at 12:00 Dhaka.
-  const baseInstant = Date.UTC(year, month - 1, day, 12, 0, 0) - DHAKA_OFFSET_MS;
-  const shifted = baseInstant + n * 24 * MS_PER_HOUR;
-  const { year: ny, month: nm, day: nd } = getDhakaParts(new Date(shifted));
-  return `${String(ny).padStart(4, "0")}-${String(nm).padStart(2, "0")}-${String(nd).padStart(2, "0")}`;
+  // Pure UTC calendar arithmetic on the parsed numbers: no timezone can shift
+  // the result, because we only read back UTC components.
+  const shifted = new Date(Date.UTC(year, month - 1, day + n));
+  return toDateString(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth() + 1,
+    shifted.getUTCDate()
+  );
+}
+
+/**
+ * Whole calendar days from `from` to `to` (both "YYYY-MM-DD"), so
+ * daysBetween("2026-11-26", "2026-11-30") === 4. Negative when `to` is earlier.
+ * Uses UTC arithmetic only, never `new Date("YYYY-MM-DD")`.
+ */
+export function daysBetween(from: string, to: string): number {
+  if (!isValidDateStr(from) || !isValidDateStr(to)) {
+    throw new Error("Invalid date string: expected YYYY-MM-DD");
+  }
+
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = to.split("-").map(Number);
+  const MS_PER_DAY = 24 * MS_PER_HOUR;
+  return Math.round(
+    (Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / MS_PER_DAY
+  );
+}
+
+function toDateString(year: number, month: number, day: number): string {
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 /**
@@ -151,6 +173,61 @@ export function formatTime12h(timeStr: string): string {
   const suffix = hour < 12 ? "AM" : "PM";
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${hour12}:${minute} ${suffix}`;
+}
+
+/**
+ * Label for a match that may span several days (cricket Test matches).
+ *
+ * - single day: the usual medium date, e.g. "Thu, 26 Nov 2026"
+ * - same month: "26-30 Nov" (or "26-30 Nov 2026" with `includeYear`)
+ * - same year: "29 Nov - 3 Dec" (or "... 2026" with `includeYear`)
+ * - different year: "29 Dec 2026 - 2 Jan 2027"
+ *
+ * Plain string/number arithmetic only, and a missing/blank endDate is treated
+ * as a single-day match so legacy documents keep rendering as before.
+ */
+export function formatMatchDateRange(
+  matchDate: string,
+  endDate?: string | null,
+  options: { includeYear?: boolean } = {}
+): string {
+  if (!endDate || endDate === matchDate) return formatDateMedium(matchDate);
+  if (!isValidDateStr(matchDate) || !isValidDateStr(endDate)) return matchDate;
+
+  const start = parseDateParts(matchDate);
+  const end = parseDateParts(endDate);
+  const startMonth = MONTHS_SHORT[start.month - 1];
+  const endMonth = MONTHS_SHORT[end.month - 1];
+  const { includeYear = false } = options;
+
+  if (start.year === end.year && start.month === end.month) {
+    const base = `${start.day}-${end.day} ${startMonth}`;
+    return includeYear ? `${base} ${start.year}` : base;
+  }
+
+  if (start.year === end.year) {
+    const base = `${start.day} ${startMonth} - ${end.day} ${endMonth}`;
+    return includeYear ? `${base} ${start.year}` : base;
+  }
+
+  return `${start.day} ${startMonth} ${start.year} - ${end.day} ${endMonth} ${end.year}`;
+}
+
+/**
+ * "Day 3 of 5" for a multi-day match, or null for a single-day match. Used as
+ * neutral schedule information (which day of the fixture a covered date is).
+ */
+export function formatDayOfSpan(
+  matchDate: string,
+  endDate: string | null | undefined,
+  currentDate: string
+): string | null {
+  if (!endDate) return null;
+  const total = daysBetween(matchDate, endDate) + 1;
+  if (total <= 1) return null;
+  const current = daysBetween(matchDate, currentDate) + 1;
+  if (current < 1 || current > total) return null;
+  return `Day ${current} of ${total}`;
 }
 
 /** Human label for a date range, e.g. "1 Dec 2026 – 5 Dec 2026". */

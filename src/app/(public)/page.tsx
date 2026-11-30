@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CalendarRange, SlidersHorizontal } from "lucide-react";
-import { FilterBar } from "@/components/matches/filter-bar";
-import { MatchList, EmptyMatches } from "@/components/matches/match-list";
+import { ControlBar } from "@/components/matches/control-bar";
+import { EmptyMatches } from "@/components/matches/empty-matches";
 import { Pagination } from "@/components/matches/pagination";
 import { ScheduleSkeleton } from "@/components/matches/schedule-skeleton";
+import { SportPanel } from "@/components/matches/sport-panel";
 import {
   getTomorrowDhaka,
   parsePublicFilters,
   toMatchFilters,
   type RawSearchParams,
 } from "@/lib/public-filters";
-import { formatDateLong, formatDateRange, getTodayDhaka } from "@/lib/date";
-import { getPublicMatches, getTournamentOptions } from "@/services/match.service";
+import { getTodayDhaka } from "@/lib/date";
+import {
+  getPublicMatches,
+  getPublicSportTotals,
+  getTournamentOptions,
+} from "@/services/match.service";
+import { cn } from "@/lib/utils";
 
 const title = "Football & Cricket Schedule in Dhaka";
 const description =
@@ -34,26 +39,22 @@ export const metadata: Metadata = {
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
-      <section className="hero-glow rounded-3xl border border-border/70 px-5 py-9 sm:px-8 sm:py-12">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-          <CalendarRange className="size-4" aria-hidden="true" />
-          Dhaka · BST (UTC+6)
-        </p>
-        <h1 className="mt-3 max-w-2xl text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
-          Football &amp; cricket fixtures, day by day
+    <main
+      id="main"
+      className="mx-auto flex w-full max-w-[110rem] flex-1 flex-col gap-2.5 px-3 py-3 sm:px-5 lg:min-h-0 lg:overflow-hidden"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <h1 className="text-sm font-bold tracking-tight text-foreground sm:text-base">
+          Football &amp; cricket fixtures{" "}
+          <span className="text-xs font-normal text-muted-foreground sm:text-sm">
+            · Dhaka (BST, UTC+6)
+          </span>
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Every fixture scheduled in Dhaka time — pick a day, narrow by sport,
-          tournament or team, and know exactly when and where to watch.
-        </p>
-      </section>
-
-      <div className="mt-6 sm:mt-8">
-        <Suspense fallback={<ScheduleSkeleton />}>
-          <Schedule searchParams={searchParams} />
-        </Suspense>
       </div>
+
+      <Suspense fallback={<ScheduleSkeleton />}>
+        <Schedule searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }
@@ -67,59 +68,86 @@ async function Schedule({ searchParams }: { searchParams: PageProps<"/">["search
   const filters = parsePublicFilters(raw);
   const today = getTodayDhaka();
   const tomorrow = getTomorrowDhaka();
+  const isRange = filters.mode === "range";
 
-  // The match query and the tournament select options are cached together under
-  // the "matches" tag, so an admin change refreshes both.
-  const [tournaments, result] = await Promise.all([
+  // Matches and tournament options are cached under the "matches" tag, so an
+  // admin change refreshes the whole page. Per-sport totals keep each column
+  // header accurate for the current filters; a single-sport view reuses the
+  // paginated total instead.
+  const [tournaments, result, sportTotals] = await Promise.all([
     getTournamentOptions(),
     getPublicMatches(toMatchFilters(filters), filters.page, filters.limit),
+    filters.sport
+      ? Promise.resolve(null)
+      : getPublicSportTotals(toMatchFilters(filters)),
   ]);
 
-  const isRange = filters.mode === "range";
-  const resultDates = new Set(result.data.map((match) => match.matchDate));
-  const groupByDate = isRange || resultDates.size > 1;
-  const viewLabel = isRange
-    ? formatDateRange(filters.from, filters.to) || "Any date"
-    : formatDateLong(filters.date);
+  const cricketMatches = result.data.filter((match) => match.sport === "cricket");
+  const footballMatches = result.data.filter((match) => match.sport === "football");
+  const showCricket = filters.sport !== "football";
+  const showFootball = filters.sport !== "cricket";
+  const singleSport = Boolean(filters.sport);
+
+  const countLabel =
+    result.total === 0
+      ? "No fixtures"
+      : `${result.total} ${result.total === 1 ? "fixture" : "fixtures"}`;
 
   return (
-    <div className="space-y-8">
-      <FilterBar filters={filters} tournaments={tournaments} today={today} tomorrow={tomorrow} />
+    <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
+      <ControlBar
+        filters={filters}
+        tournaments={tournaments}
+        today={today}
+        tomorrow={tomorrow}
+      />
 
-      <section aria-labelledby="results-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div>
-            <h2
-              id="results-heading"
-              className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground"
-            >
-              <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
-              Matches
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {isRange ? "Date range" : "Single date"}
-              </span>
-              <span aria-hidden="true"> · </span>
-              <span>{viewLabel}</span>
-            </p>
-          </div>
-          <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-            {result.total === 0
-              ? "No fixtures"
-              : `${result.total} ${result.total === 1 ? "fixture" : "fixtures"}`}
-            {result.totalPages > 1 && ` · page ${result.page} of ${result.totalPages}`}
+      <div className="flex items-center justify-between gap-2 px-0.5 text-[11px] text-muted-foreground">
+        <p aria-live="polite">
+          <span className="font-semibold text-foreground">{countLabel}</span>
+          <span aria-hidden="true"> · </span>
+          <span>{isRange ? "Date range" : "Selected date"}</span>
+        </p>
+        {result.totalPages > 1 && (
+          <p className="tabular-nums">
+            Page {result.page} of {result.totalPages}
           </p>
-        </div>
-
-        {result.data.length === 0 ? (
-          <EmptyMatches isRange={isRange} />
-        ) : (
-          <MatchList matches={result.data} groupByDate={groupByDate} />
         )}
+      </div>
 
-        <Pagination filters={filters} page={result.page} totalPages={result.totalPages} />
-      </section>
+      {result.total === 0 ? (
+        <EmptyMatches isRange={isRange} />
+      ) : (
+        <div
+          className={cn(
+            "grid min-h-0 gap-2.5 lg:grid-rows-[minmax(0,1fr)] lg:flex-1",
+            singleSport ? "grid-cols-1" : "lg:grid-cols-2"
+          )}
+        >
+          {showCricket && (
+            <SportPanel
+              sport="cricket"
+              matches={cricketMatches}
+              total={sportTotals?.cricket ?? result.total}
+              view={isRange ? "range" : "date"}
+              currentDate={filters.date}
+              wide={singleSport}
+            />
+          )}
+          {showFootball && (
+            <SportPanel
+              sport="football"
+              matches={footballMatches}
+              total={sportTotals?.football ?? result.total}
+              view={isRange ? "range" : "date"}
+              currentDate={filters.date}
+              wide={singleSport}
+            />
+          )}
+        </div>
+      )}
+
+      <Pagination filters={filters} page={result.page} totalPages={result.totalPages} />
     </div>
   );
 }

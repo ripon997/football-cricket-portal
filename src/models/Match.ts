@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
-import { isValidDateStr, isValidTimeStr } from "@/lib/date";
+import { daysBetween, isValidDateStr, isValidTimeStr } from "@/lib/date";
 
 export type Sport = "football" | "cricket";
 export type CricketFormat = "T20" | "ODI" | "Test";
@@ -16,7 +16,12 @@ export interface MatchAttrs {
   homeTeam: string;
   awayTeam: string;
   tournament: string;
-  matchDate: string; // "YYYY-MM-DD"
+  matchDate: string; // "YYYY-MM-DD" -- start date
+  /**
+   * "YYYY-MM-DD" end date, only for cricket Test matches. Absent everywhere
+   * else; legacy documents have no endDate and are treated as single-day.
+   */
+  endDate?: string;
   matchTime: string; // "HH:mm"
   timezone: string; // default "Asia/Dhaka"
   venue: string;
@@ -54,6 +59,15 @@ const MatchSchema = new Schema<MatchAttrs>(
         message: "matchDate must be a valid YYYY-MM-DD date",
       },
     },
+    endDate: {
+      type: String,
+      trim: true,
+      validate: {
+        validator: (value: string | undefined) =>
+          value === undefined || value === null || isValidDateStr(value),
+        message: "endDate must be a valid YYYY-MM-DD date",
+      },
+    },
     matchTime: {
       type: String,
       required: true,
@@ -83,14 +97,44 @@ const MatchSchema = new Schema<MatchAttrs>(
   { timestamps: true }
 );
 
-// Defence in depth: drop cricketFormat for football on every save.
-MatchSchema.pre("save", function () {
+// Defence in depth, mirroring the Zod rules for writes that bypass the form
+// (scripts, direct model use): drop cricket-only fields where they do not
+// belong, and normalise a Test match's end date.
+MatchSchema.pre("validate", function () {
   if (this.sport === "football") {
     this.cricketFormat = undefined;
+    this.endDate = undefined;
+    return;
+  }
+
+  if (this.cricketFormat !== "Test") {
+    this.endDate = undefined;
+    return;
+  }
+
+  // A Test match is multi-day. Legacy/missing values default to a one-day
+  // span so an older document can still be saved without a migration.
+  if (!this.endDate) {
+    this.endDate = this.matchDate;
+  }
+});
+
+MatchSchema.pre("validate", function () {
+  if (this.sport !== "cricket" || this.cricketFormat !== "Test") return;
+  if (!this.endDate || !this.matchDate) return;
+  if (!isValidDateStr(this.endDate) || !isValidDateStr(this.matchDate)) return;
+
+  const span = daysBetween(this.matchDate, this.endDate);
+  if (span < 0) {
+    this.invalidate("endDate", "endDate cannot be earlier than matchDate");
+  } else if (span > 4) {
+    this.invalidate("endDate", "A Test match can span at most 5 days");
   }
 });
 
 MatchSchema.index({ matchDate: 1, matchTime: 1 });
+// Supports the "match covers this date" overlap queries (start <= D <= end).
+MatchSchema.index({ matchDate: 1, endDate: 1 });
 MatchSchema.index({ sport: 1, matchDate: 1 });
 MatchSchema.index({ tournament: 1 });
 MatchSchema.index({ homeTeam: 1 });

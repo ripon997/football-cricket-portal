@@ -1,15 +1,16 @@
 "use client"
 
+import { useTheme } from "next-themes"
 import { Toaster as SonnerToaster } from "sonner"
 
-/**
- * App-wide toaster. The site has a single fixed dark theme, so no theme
- * provider (next-themes) is needed; the colours come from the CSS variables.
- */
+/** App-wide toaster; colours come from the theme tokens. */
 export function Toaster() {
+  const { resolvedTheme } = useTheme()
+  const theme = resolvedTheme === "light" ? "light" : "dark"
+
   return (
     <SonnerToaster
-      theme="dark"
+      theme={theme}
       position="top-right"
       richColors
       closeButton

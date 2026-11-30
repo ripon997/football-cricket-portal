@@ -44,6 +44,7 @@ export function serializeMatch(document: MatchDocument): MatchDTO {
     awayTeam: document.awayTeam,
     tournament: document.tournament,
     matchDate: document.matchDate,
+    endDate: document.endDate,
     matchTime: document.matchTime,
     timezone: document.timezone,
     venue: document.venue,

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -37,8 +38,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#080d18",
-  colorScheme: "dark",
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#080d18" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -46,13 +50,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background font-sans text-foreground">
-        {children}
-        {/* Mounted at the root so a toast survives navigation between layouts
-            (e.g. "Signed out" after the admin shell unmounts). */}
-        <Toaster />
+        <ThemeProvider>
+          {children}
+          {/* Mounted at the root so a toast survives navigation between
+              layouts (e.g. "Signed out" after the admin shell unmounts). */}
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

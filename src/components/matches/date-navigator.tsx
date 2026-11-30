@@ -15,6 +15,11 @@ interface DateNavigatorProps {
   tomorrow: string;
 }
 
+/**
+ * Compact date navigation: previous / date picker / next, plus Today and
+ * Tomorrow shortcuts. The picker button itself shows the selected date, so the
+ * date is displayed exactly once per view.
+ */
 export function DateNavigator({ filters, today, tomorrow }: DateNavigatorProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -31,102 +36,69 @@ export function DateNavigator({ filters, today, tomorrow }: DateNavigatorProps) 
   const isTomorrow = !isRange && filters.date === tomorrow;
 
   return (
-    <div>
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-2 transition-opacity",
-          isPending && "opacity-70"
-        )}
-        aria-busy={isPending}
+    <div
+      className={cn(
+        "flex min-w-0 flex-wrap items-center gap-1 transition-opacity",
+        isPending && "opacity-70"
+      )}
+      aria-busy={isPending}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="size-8"
+        aria-label={`Previous day, ${formatDateLong(addDays(filters.date, -1))}`}
+        onClick={() => goToDate(addDays(filters.date, -1))}
       >
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={`Previous day, ${formatDateLong(addDays(filters.date, -1))}`}
-          onClick={() => goToDate(addDays(filters.date, -1))}
-        >
-          <ChevronLeft aria-hidden="true" />
-        </Button>
+        <ChevronLeft aria-hidden="true" />
+      </Button>
 
-        <CalendarPopover value={filters.date} today={today} onChange={goToDate} />
+      <CalendarPopover value={filters.date} today={today} onChange={goToDate} />
 
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={`Next day, ${formatDateLong(addDays(filters.date, 1))}`}
-          onClick={() => goToDate(addDays(filters.date, 1))}
-        >
-          <ChevronRight aria-hidden="true" />
-        </Button>
-
-        <Button
-          type="button"
-          size="sm"
-          variant={isToday ? "secondary" : "outline"}
-          aria-current={isToday ? "date" : undefined}
-          onClick={() => goToDate(today)}
-        >
-          Today
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={isTomorrow ? "secondary" : "outline"}
-          aria-current={isTomorrow ? "date" : undefined}
-          onClick={() => goToDate(tomorrow)}
-        >
-          Tomorrow
-        </Button>
-      </div>
-
-      <div
-        className={cn(
-          "mt-3 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-          isRange
-            ? "border-border/70 bg-secondary/40 text-muted-foreground"
-            : "border-primary/40 bg-primary/10 text-foreground"
-        )}
-        aria-live="polite"
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="size-8"
+        aria-label={`Next day, ${formatDateLong(addDays(filters.date, 1))}`}
+        onClick={() => goToDate(addDays(filters.date, 1))}
       >
-        <CalendarDays
-          className={cn("size-4 shrink-0", isRange ? "text-muted-foreground" : "text-primary")}
-          aria-hidden="true"
-        />
-        <span className="text-xs font-semibold uppercase tracking-[0.16em]">
-          {isRange ? "Range" : "Selected"}
-        </span>
-        {isRange ? (
-          <span className="font-medium text-muted-foreground">
-            {formatDateRange(filters.from, filters.to) || "Any date"}
-          </span>
-        ) : (
-          <time
-            dateTime={filters.date}
-            aria-current="date"
-            className="font-medium text-foreground"
-          >
-            {formatDateLong(filters.date)}
-          </time>
-        )}
-        {isToday && (
-          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[11px] font-semibold text-primary">
-            Today
-          </span>
-        )}
-        {isTomorrow && (
-          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[11px] font-semibold text-primary">
-            Tomorrow
-          </span>
-        )}
-      </div>
+        <ChevronRight aria-hidden="true" />
+      </Button>
+
+      <Button
+        type="button"
+        size="sm"
+        variant={isToday ? "secondary" : "ghost"}
+        className="h-8 px-2.5 text-xs"
+        aria-current={isToday ? "date" : undefined}
+        onClick={() => goToDate(today)}
+      >
+        Today
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={isTomorrow ? "secondary" : "ghost"}
+        className="h-8 px-2.5 text-xs"
+        aria-current={isTomorrow ? "date" : undefined}
+        onClick={() => goToDate(tomorrow)}
+      >
+        Tomorrow
+      </Button>
+
+      <span className="sr-only" aria-live="polite">
+        {isRange
+          ? `Date range ${formatDateRange(filters.from, filters.to) || "any date"}`
+          : `Showing ${formatDateLong(filters.date)}`}
+      </span>
 
       {isRange && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          A date range is active, so the single date above is not applied. Pick a
-          day or Today/Tomorrow to switch back to a single date.
-        </p>
+        <span className="hidden items-center gap-1 rounded-md bg-secondary px-2 py-1 text-[11px] font-medium text-secondary-foreground md:inline-flex">
+          <CalendarDays className="size-3" aria-hidden="true" />
+          {formatDateRange(filters.from, filters.to) || "Any date"}
+        </span>
       )}
     </div>
   );

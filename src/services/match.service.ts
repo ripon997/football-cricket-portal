@@ -5,12 +5,16 @@ import { serializeMatch, type MatchDTO } from "@/lib/serializers/match";
 import { MATCHES_TAG } from "@/lib/cache-tags";
 import { assertObjectId } from "@/lib/object-id";
 import { AppError } from "@/lib/errors";
-import type { CreateMatchInput, UpdateMatchInput } from "@/validations/match";
+import {
+  getTestEndDateIssue,
+  type CreateMatchInput,
+  type UpdateMatchInput,
+} from "@/validations/match";
 import type { PublicMatchesQuery } from "@/validations/query";
 
 /** Fields every response may expose (password-like data does not exist here). */
 const MATCH_FIELDS =
-  "sport homeTeam awayTeam tournament matchDate matchTime timezone venue cricketFormat description createdAt updatedAt";
+  "sport homeTeam awayTeam tournament matchDate endDate matchTime timezone venue cricketFormat description createdAt updatedAt";
 
 export interface MatchListResult {
   data: MatchDTO[];
@@ -30,19 +34,45 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Legacy documents (and every non-Test match) have no endDate stored, so they
+ * must be treated as ending on their start date. `{ endDate: null }` matches
+ * both a missing field and an explicit null in MongoDB; $exists: false is kept
+ * for readability/index use.
+ */
+function endsOnOrAfter(date: string): Record<string, unknown> {
+  return {
+    $or: [
+      { endDate: { $gte: date } },
+      // Missing/null endDate means the match ends on its start date, so it
+      // only covers `date` when that start date is on/after it.
+      { endDate: { $exists: false }, matchDate: { $gte: date } },
+      { endDate: null, matchDate: { $gte: date } },
+    ],
+  };
+}
+
+/** "A match covers this date" filter: matchDate <= D and (endDate ?? matchDate) >= D. */
+export function buildCoveringDateFilter(date: string): Record<string, unknown> {
+  return { $and: [{ matchDate: { $lte: date } }, endsOnOrAfter(date)] };
+}
+
 export function buildMatchFilter(filters: MatchFilters): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
+  const conditions: Record<string, unknown>[] = [];
 
-  // Plain string comparisons on the Dhaka "YYYY-MM-DD" field: no Date parsing.
+  // Plain string comparisons on Dhaka "YYYY-MM-DD" values: no Date parsing.
   // A range takes precedence over a single `date` when both are supplied, which
   // matches the public UI rule "from/to overrides date".
+  //
+  // A date filter is an overlap query: a 5-day Test is included on each covered
+  // day, and a range includes fixtures whose span intersects [from, to].
   if (filters.from || filters.to) {
-    const range: Record<string, string> = {};
-    if (filters.from) range.$gte = filters.from;
-    if (filters.to) range.$lte = filters.to;
-    filter.matchDate = range;
+    if (filters.to) conditions.push({ matchDate: { $lte: filters.to } });
+    if (filters.from) conditions.push(endsOnOrAfter(filters.from));
   } else if (filters.date) {
-    filter.matchDate = filters.date;
+    conditions.push({ matchDate: { $lte: filters.date } });
+    conditions.push(endsOnOrAfter(filters.date));
   }
 
   if (filters.sport) filter.sport = filters.sport;
@@ -50,13 +80,17 @@ export function buildMatchFilter(filters: MatchFilters): Record<string, unknown>
 
   if (filters.search) {
     const regex = new RegExp(escapeRegex(filters.search), "i");
-    filter.$or = [
-      { homeTeam: regex },
-      { awayTeam: regex },
-      { tournament: regex },
-      { venue: regex },
-    ];
+    conditions.push({
+      $or: [
+        { homeTeam: regex },
+        { awayTeam: regex },
+        { tournament: regex },
+        { venue: regex },
+      ],
+    });
   }
+
+  if (conditions.length > 0) filter.$and = conditions;
 
   return filter;
 }
@@ -125,8 +159,13 @@ export async function updateMatch(
   // The stored sport decides the cricketFormat rule when the body does not
   // change sport, so load it first (also distinguishes 404 from a bad payload).
   const existing = await Match.findById(id)
-    .select("sport cricketFormat")
-    .lean<{ sport: Sport; cricketFormat?: string }>()
+    .select("sport cricketFormat matchDate endDate")
+    .lean<{
+      sport: Sport;
+      cricketFormat?: string;
+      matchDate: string;
+      endDate?: string;
+    }>()
     .exec();
   if (!existing) return null;
 
@@ -140,12 +179,45 @@ export async function updateMatch(
     throw new AppError("cricketFormat is required for cricket", 400);
   }
 
-  const setFields: Record<string, unknown> = { ...data };
-  let update: Record<string, unknown> = setFields;
+  // endDate must be present exactly when the match is (or becomes) a cricket
+  // Test match. Converting Test -> T20/ODI or cricket -> football unsets it;
+  // converting to Test requires a valid one, validated against the effective
+  // start date (which may not be part of this partial update).
+  const isTest = effectiveSport === "cricket" && effectiveFormat === "Test";
+  const effectiveStart = data.matchDate ?? existing.matchDate;
+  let effectiveEnd: string | undefined;
 
-  if (effectiveSport === "football") {
-    delete setFields.cricketFormat;
-    update = { $set: setFields, $unset: { cricketFormat: 1 } };
+  if (isTest) {
+    effectiveEnd = data.endDate ?? existing.endDate;
+    const issue = getTestEndDateIssue({
+      sport: effectiveSport,
+      cricketFormat: effectiveFormat,
+      matchDate: effectiveStart,
+      endDate: effectiveEnd,
+    });
+    if (issue) throw new AppError(issue.message, 400);
+  } else {
+    if (data.endDate !== undefined) {
+      throw new AppError(
+        "End date is only allowed for cricket Test matches",
+        400
+      );
+    }
+  }
+
+  const setFields: Record<string, unknown> = { ...data };
+  delete setFields.endDate;
+  if (isTest) setFields.endDate = effectiveEnd;
+
+  let update: Record<string, unknown> = { $set: setFields };
+
+  if (!isTest) {
+    const unset: Record<string, 1> = { endDate: 1 };
+    if (effectiveSport === "football") {
+      delete setFields.cricketFormat;
+      unset.cricketFormat = 1;
+    }
+    update = { $set: setFields, $unset: unset };
   }
 
   const document = await Match.findByIdAndUpdate(id, update, {
@@ -183,6 +255,7 @@ export interface PublicMatch {
   awayTeam: string;
   tournament: string;
   matchDate: string;
+  endDate?: string;
   matchTime: string;
   venue: string;
   cricketFormat?: string;
@@ -204,6 +277,7 @@ function toPublicMatch(match: MatchDTO): PublicMatch {
     awayTeam: match.awayTeam,
     tournament: match.tournament,
     matchDate: match.matchDate,
+    endDate: match.endDate,
     matchTime: match.matchTime,
     venue: match.venue,
     cricketFormat: match.cricketFormat,
@@ -221,6 +295,27 @@ export async function getPublicMatches(
 
   const result = await listMatches(filters, page, limit);
   return { ...result, data: result.data.map(toPublicMatch) };
+}
+
+/**
+ * Per-sport totals for the current filters (ignoring any sport filter). The
+ * homepage shows one count per column while keeping a single paginated result
+ * set, so a page can contain fewer rows than the column header reports.
+ */
+export async function getPublicSportTotals(
+  filters: MatchFilters
+): Promise<{ cricket: number; football: number }> {
+  "use cache";
+  cacheTag(MATCHES_TAG);
+  cacheLife("minutes");
+
+  await connectToDatabase();
+  const base = buildMatchFilter({ ...filters, sport: undefined });
+  const [cricket, football] = await Promise.all([
+    Match.countDocuments({ ...base, sport: "cricket" }).exec(),
+    Match.countDocuments({ ...base, sport: "football" }).exec(),
+  ]);
+  return { cricket, football };
 }
 
 /** Distinct tournament names for the filter select, alphabetically sorted. */

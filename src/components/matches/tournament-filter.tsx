@@ -18,18 +18,21 @@ const ALL_TOURNAMENTS = "__all__";
 interface TournamentFilterProps {
   filters: MatchFilterState;
   tournaments: string[];
+  /** Optional hook (e.g. close the mobile filters popover) after navigating. */
+  onAfterNavigate?: () => void;
 }
 
-export function TournamentFilter({ filters, tournaments }: TournamentFilterProps) {
+export function TournamentFilter({
+  filters,
+  tournaments,
+  onAfterNavigate,
+}: TournamentFilterProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   return (
     <div className="min-w-0">
-      <Label
-        htmlFor="tournament-filter"
-        className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
-      >
+      <Label htmlFor="tournament-filter" className="sr-only">
         Tournament
       </Label>
       <Select
@@ -41,12 +44,16 @@ export function TournamentFilter({ filters, tournaments }: TournamentFilterProps
                 tournament: value === ALL_TOURNAMENTS ? null : value,
               })
             );
+            onAfterNavigate?.();
           });
         }}
       >
         <SelectTrigger
           id="tournament-filter"
-          className={cn("w-full", isPending && "opacity-70")}
+          className={cn(
+            "h-8 w-full min-w-0 gap-1 border-border bg-transparent px-2 text-xs sm:w-40",
+            isPending && "opacity-70"
+          )}
           aria-busy={isPending}
         >
           <SelectValue placeholder="All tournaments" />

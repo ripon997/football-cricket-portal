@@ -23,6 +23,7 @@ import {
   adminUpdateMatchAction,
 } from "@/actions/matches";
 import { createMatchSchema, type CreateMatchInput } from "@/validations/match";
+import { addDays, daysBetween, isValidDateStr } from "@/lib/date";
 
 export type MatchFormValues = CreateMatchInput;
 
@@ -69,7 +70,23 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
   });
 
   const sport = useWatch({ control, name: "sport" });
+  const cricketFormat = useWatch({ control, name: "cricketFormat" });
+  const matchDate = useWatch({ control, name: "matchDate" });
+  const endDate = useWatch({ control, name: "endDate" });
   const isCricket = sport === "cricket";
+  const isTest = isCricket && cricketFormat === "Test";
+
+  // Neutral schedule hint such as "3-day match"; null when the pair is
+  // incomplete, invalid, or reversed (the field error covers that case).
+  const testSpanDays =
+    isTest &&
+    matchDate &&
+    endDate &&
+    isValidDateStr(matchDate) &&
+    isValidDateStr(endDate) &&
+    daysBetween(matchDate, endDate) >= 0
+      ? daysBetween(matchDate, endDate) + 1
+      : null;
 
   const onSubmit = handleSubmit(async (values) => {
     // Hard guard against a double submit firing two writes.
@@ -77,10 +94,15 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
 
     setServerError(null);
 
+    const isTestMatch =
+      values.sport === "cricket" && values.cricketFormat === "Test";
     const payload = {
       ...values,
       description: values.description?.trim() ? values.description.trim() : undefined,
       cricketFormat: values.sport === "cricket" ? values.cricketFormat : undefined,
+      // endDate only travels with cricket Test matches.
+      endDate:
+        isTestMatch && values.endDate?.trim() ? values.endDate.trim() : undefined,
     };
 
     try {
@@ -150,9 +172,13 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
                   onValueChange={(value) => {
                     field.onChange(value);
                     if (value === "football") {
-                      // Cricket-only field: drop the value so it can never be
-                      // submitted for a football match.
+                      // Cricket-only fields: drop the values so they can never
+                      // be submitted for a football match.
                       setValue("cricketFormat", undefined, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                      setValue("endDate", undefined, {
                         shouldValidate: true,
                         shouldDirty: true,
                       });
@@ -188,7 +214,22 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
                 render={({ field }) => (
                   <Select
                     value={field.value ?? ""}
-                    onValueChange={(value) => field.onChange(value)}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      if (value === "Test") {
+                        // Switching to Test restores a defaulted End Date so
+                        // the two-field layout is never half empty.
+                        setValue("endDate", endDate || matchDate || undefined, {
+                          shouldValidate: false,
+                          shouldDirty: true,
+                        });
+                      } else {
+                        setValue("endDate", undefined, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        });
+                      }
+                    }}
                   >
                     <SelectTrigger
                       id="cricketFormat"
@@ -253,18 +294,95 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
             <FieldError id="tournament-error" message={errors.tournament?.message} />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="matchDate">Match date (Dhaka)</Label>
-            <Input
-              id="matchDate"
-              type="date"
-              className="tabular-nums"
-              aria-invalid={Boolean(errors.matchDate) || undefined}
-              aria-describedby={errors.matchDate ? "matchDate-error" : undefined}
-              {...register("matchDate")}
-            />
-            <FieldError id="matchDate-error" message={errors.matchDate?.message} />
-          </div>
+          {isTest ? (
+            <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="matchDate">Start date (Dhaka)</Label>
+                <Controller
+                  name="matchDate"
+                  control={control}
+                  render={({ field }) => (
+                    <Input
+                      id="matchDate"
+                      type="date"
+                      className="tabular-nums"
+                      value={field.value ?? ""}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        field.onChange(value);
+                        // Pre-fill the End Date only while it is still empty.
+                        if (value && !endDate) {
+                          setValue("endDate", value, {
+                            shouldValidate: false,
+                            shouldDirty: true,
+                          });
+                        }
+                      }}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      aria-invalid={Boolean(errors.matchDate) || undefined}
+                      aria-describedby={
+                        errors.matchDate ? "matchDate-error" : undefined
+                      }
+                    />
+                  )}
+                />
+                <FieldError
+                  id="matchDate-error"
+                  message={errors.matchDate?.message}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="endDate">End date (Dhaka)</Label>
+                <Controller
+                  name="endDate"
+                  control={control}
+                  render={({ field }) => (
+                    <Input
+                      id="endDate"
+                      type="date"
+                      className="tabular-nums"
+                      value={field.value ?? ""}
+                      min={matchDate || undefined}
+                      max={
+                        matchDate && isValidDateStr(matchDate)
+                          ? addDays(matchDate, 4)
+                          : undefined
+                      }
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      aria-invalid={Boolean(errors.endDate) || undefined}
+                      aria-describedby="endDate-help"
+                    />
+                  )}
+                />
+                <p
+                  id="endDate-help"
+                  className="text-xs text-muted-foreground"
+                >
+                  {testSpanDays
+                    ? `${testSpanDays}-day match · Test matches run up to 5 days`
+                    : "Test matches run 1 to 5 days. The end date cannot be more than 4 days after the start."}
+                </p>
+                <FieldError id="endDate-error" message={errors.endDate?.message} />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="matchDate">Match date (Dhaka)</Label>
+              <Input
+                id="matchDate"
+                type="date"
+                className="tabular-nums"
+                aria-invalid={Boolean(errors.matchDate) || undefined}
+                aria-describedby={errors.matchDate ? "matchDate-error" : undefined}
+                {...register("matchDate")}
+              />
+              <FieldError id="matchDate-error" message={errors.matchDate?.message} />
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="matchTime">Match time (24-hour)</Label>

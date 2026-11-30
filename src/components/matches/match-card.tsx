@@ -1,95 +1,112 @@
-import { CalendarDays, Clock, MapPin } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { formatDateMedium, formatTime12h } from "@/lib/date";
-import type { PublicMatch } from "@/services/match.service";
+import { MapPin } from "lucide-react";
+import {
+  formatDateShort,
+  formatDayOfSpan,
+  formatMatchDateRange,
+  formatTime12h,
+} from "@/lib/date";
 import { cn } from "@/lib/utils";
+import type { PublicMatch } from "@/services/match.service";
 
 interface MatchCardProps {
   match: PublicMatch;
-  className?: string;
+  view: "date" | "range";
+  /** Selected single date (only used for the neutral "Day X of Y" hint). */
+  currentDate: string;
 }
 
 /**
- * One fixture. Football and cricket share the same structure; only cricket
- * renders a format badge. There is no link: match details pages do not exist.
+ * One compact fixture card: time + tournament, the two teams as the focal
+ * point, then venue, either a date hint (range view / multi-day) and the
+ * cricket format. Schedule information only — no scores, status or logos.
  */
-export function MatchCard({ match, className }: MatchCardProps) {
+export function MatchCard({ match, view, currentDate }: MatchCardProps) {
   const isCricket = match.sport === "cricket";
+  const isMultiDay = Boolean(match.endDate && match.endDate !== match.matchDate);
+
+  const dayLabel =
+    view === "date"
+      ? formatDayOfSpan(match.matchDate, match.endDate, currentDate)
+      : null;
+
+  // Single-date view only needs a date for multi-day fixtures (a 5-day Test
+  // sits in the list on every covered day); range view needs one on every card
+  // so the schedule's date stays clear.
+  const rangeLabel = isMultiDay
+    ? formatMatchDateRange(match.matchDate, match.endDate)
+    : null;
+  const dateLabel =
+    view === "range"
+      ? rangeLabel ?? formatDateShort(match.matchDate)
+      : rangeLabel;
 
   return (
     <article
-      aria-label={`${match.homeTeam} versus ${match.awayTeam}, ${match.tournament}`}
       className={cn(
-        "reveal flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/40 motion-reduce:animate-none",
-        className
+        "flex h-full flex-col gap-1 rounded-lg border border-border border-l-2 bg-card p-2.5",
+        "transition-colors duration-150 hover:bg-accent/30 motion-reduce:transition-none",
+        isCricket
+          ? "border-l-cricket hover:border-cricket/50"
+          : "border-l-football hover:border-football/50"
       )}
     >
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 py-1 font-medium text-secondary-foreground">
-          <span
-            className={cn(
-              "size-1.5 rounded-full",
-              isCricket ? "bg-sky-400" : "bg-primary"
-            )}
-            aria-hidden="true"
-          />
-          {isCricket ? "Cricket" : "Football"}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <time
+          dateTime={`${match.matchDate}T${match.matchTime}:00+06:00`}
+          className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-bold leading-5 tabular-nums text-secondary-foreground"
+        >
+          {formatTime12h(match.matchTime)}
+        </time>
+        <span
+          className="min-w-0 truncate rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+          title={match.tournament}
+        >
           {match.tournament}
         </span>
-        {isCricket && match.cricketFormat && (
-          <Badge
-            variant="outline"
-            className="border-primary/40 text-[11px] font-semibold text-primary"
-          >
-            {match.cricketFormat}
-          </Badge>
-        )}
       </div>
 
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <p className="min-w-0 break-words text-base font-semibold leading-snug text-foreground sm:text-lg">
-          <span className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            Home
-          </span>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1.5">
+        <span
+          className="line-clamp-2 min-w-0 text-[13px] font-bold leading-snug text-foreground"
+          title={match.homeTeam}
+        >
           {match.homeTeam}
-        </p>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        </span>
+        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           vs
         </span>
-        <p className="min-w-0 break-words text-right text-base font-semibold leading-snug text-foreground sm:text-lg">
-          <span className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            Away
-          </span>
+        <span
+          className="line-clamp-2 min-w-0 text-right text-[13px] font-bold leading-snug text-foreground"
+          title={match.awayTeam}
+        >
           {match.awayTeam}
-        </p>
+        </span>
       </div>
 
-      <dl className="mt-auto grid gap-2 border-t border-border/70 pt-4 text-sm text-muted-foreground sm:grid-cols-2">
-        <div className="flex items-center gap-2">
-          <CalendarDays className="size-4 shrink-0 text-primary/80" aria-hidden="true" />
-          <dt className="sr-only">Date</dt>
-          <dd>
-            <time dateTime={match.matchDate}>{formatDateMedium(match.matchDate)}</time>
-          </dd>
-        </div>
-        <div className="flex items-center gap-2 sm:justify-end">
-          <Clock className="size-4 shrink-0 text-primary/80" aria-hidden="true" />
-          <dt className="sr-only">Time</dt>
-          <dd className="tabular-nums">
-            <time dateTime={`${match.matchDate}T${match.matchTime}:00+06:00`}>
-              {formatTime12h(match.matchTime)}
+      {(dateLabel || dayLabel) && (
+        <p className="flex min-w-0 items-center gap-1 text-[10px] font-medium text-muted-foreground">
+          {dateLabel && (
+            <time dateTime={match.matchDate} className="truncate">
+              {dateLabel}
             </time>
-            <span className="ms-1.5 text-xs text-muted-foreground/80">BST</span>
-          </dd>
-        </div>
-        <div className="flex items-center gap-2 sm:col-span-2">
-          <MapPin className="size-4 shrink-0 text-primary/80" aria-hidden="true" />
-          <dt className="sr-only">Venue</dt>
-          <dd className="min-w-0 break-words">{match.venue}</dd>
-        </div>
-      </dl>
+          )}
+          {dateLabel && dayLabel && <span aria-hidden="true">·</span>}
+          {dayLabel && <span className="shrink-0">{dayLabel}</span>}
+        </p>
+      )}
+
+      <div className="mt-auto flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+        <MapPin className="size-3 shrink-0" aria-hidden="true" />
+        <span className="sr-only">Venue:</span>
+        <span className="min-w-0 flex-1 truncate" title={match.venue}>
+          {match.venue}
+        </span>
+        {isCricket && match.cricketFormat && (
+          <span className="shrink-0 rounded border border-cricket/40 bg-cricket/10 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-cricket">
+            {match.cricketFormat}
+          </span>
+        )}
+      </div>
     </article>
   );
 }

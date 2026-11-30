@@ -70,10 +70,10 @@ export function CalendarPopover({ value, today, onChange }: CalendarPopoverProps
         <Button
           type="button"
           variant="outline"
-          className="justify-start gap-2 font-normal tabular-nums"
+          className="h-8 gap-1.5 px-2 text-xs font-medium tabular-nums"
           aria-label={`Choose date, currently ${formatDateLong(value)}`}
         >
-          <CalendarDays className="text-muted-foreground" aria-hidden="true" />
+          <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {formatDateShort(value)}
         </Button>
       </PopoverTrigger>
@@ -133,7 +133,7 @@ export function CalendarPopover({ value, today, onChange }: CalendarPopoverProps
                 aria-label={formatDateLong(dateStr)}
                 aria-current={isSelected ? "date" : undefined}
                 className={cn(
-                  "size-9 rounded-md text-sm tabular-nums transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "size-8 rounded-md text-sm tabular-nums transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isToday && !isSelected && "border border-primary/50 text-primary",
                   isSelected &&
                     "bg-primary font-semibold text-primary-foreground hover:bg-primary"

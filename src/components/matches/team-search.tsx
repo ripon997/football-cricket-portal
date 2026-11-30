@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { buildMatchHref, type MatchFilterState } from "@/lib/match-params";
 
 const DEBOUNCE_MS = 350;
 
 interface TeamSearchProps {
   filters: MatchFilterState;
+  /** Optional hook (e.g. close the mobile filters popover) after navigating. */
+  onAfterNavigate?: () => void;
 }
 
 /**
@@ -21,18 +24,23 @@ interface TeamSearchProps {
  * URL changes (back/forward, shared links) are written back into the DOM node
  * via a ref instead of copied into React state.
  */
-export function TeamSearch({ filters }: TeamSearchProps) {
+export function TeamSearch({ filters, onAfterNavigate }: TeamSearchProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filtersRef = useRef(filters);
+  const onAfterNavigateRef = useRef(onAfterNavigate);
   const urlQ = filters.q ?? "";
   const [hasText, setHasText] = useState(urlQ.length > 0);
 
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
+
+  useEffect(() => {
+    onAfterNavigateRef.current = onAfterNavigate;
+  }, [onAfterNavigate]);
 
   // Reflect external URL changes without touching state during render.
   useEffect(() => {
@@ -60,6 +68,7 @@ export function TeamSearch({ filters }: TeamSearchProps) {
       if (mode === "push") router.push(href);
       else router.replace(href);
     });
+    onAfterNavigateRef.current?.();
   };
 
   const schedule = (term: string) => {
@@ -76,10 +85,7 @@ export function TeamSearch({ filters }: TeamSearchProps) {
 
   return (
     <div className="min-w-0">
-      <Label
-        htmlFor="team-search"
-        className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
-      >
+      <Label htmlFor="team-search" className="sr-only">
         Team search
       </Label>
       <form
@@ -92,7 +98,7 @@ export function TeamSearch({ filters }: TeamSearchProps) {
         className="relative"
       >
         <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
@@ -107,7 +113,10 @@ export function TeamSearch({ filters }: TeamSearchProps) {
           }}
           placeholder="Team, venue or tournament"
           autoComplete="off"
-          className="pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none"
+          className={cn(
+            "h-8 w-full min-w-0 pl-7 pr-7 text-xs sm:w-48 [&::-webkit-search-cancel-button]:appearance-none",
+            isPending && "opacity-70"
+          )}
           aria-busy={isPending}
         />
         {hasText && (
@@ -115,9 +124,9 @@ export function TeamSearch({ filters }: TeamSearchProps) {
             type="button"
             onClick={clear}
             aria-label="Clear team search"
-            className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-3.5" aria-hidden="true" />
           </button>
         )}
       </form>

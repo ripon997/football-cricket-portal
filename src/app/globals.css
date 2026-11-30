@@ -1,11 +1,54 @@
 @import "tailwindcss";
 
+/* Class-based dark mode (next-themes sets .dark on <html>). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Dark sports theme: deep navy background, a single emerald accent, and muted
- * blue-grey surfaces. All shadcn/ui primitives read these variables, so the
- * whole UI stays consistent.
+ * Theme tokens. Light is the default set, .dark overrides it; every component
+ * reads these semantic variables so no page is hardcoded to one mode.
+ * Contrast was chosen for WCAG AA in both modes: muted text stays >= 4.5:1 on
+ * the background/card, and the sport accents are dark enough on light surfaces
+ * while staying bright on the dark navy surfaces.
  */
 :root {
+  color-scheme: light;
+
+  --background: #f6f8fb;
+  --foreground: #0d1526;
+
+  --card: #ffffff;
+  --card-foreground: #0d1526;
+
+  --popover: #ffffff;
+  --popover-foreground: #0d1526;
+
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+
+  --secondary: #e8eef7;
+  --secondary-foreground: #1b2a44;
+
+  --muted: #eef2f8;
+  --muted-foreground: #4b5b73;
+
+  --accent: #e2eaf6;
+  --accent-foreground: #0d1526;
+
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+
+  --border: #d5dfec;
+  --input: #cbd6e5;
+  --ring: #047857;
+
+  /* Per-sport accents used by the schedule columns and rows. */
+  --cricket: #0369a1;
+  --football: #047857;
+
+  --radius: 0.75rem;
+}
+
+.dark {
   color-scheme: dark;
 
   --background: #080d18;
@@ -36,7 +79,8 @@
   --input: #223252;
   --ring: #34d399;
 
-  --radius: 0.75rem;
+  --cricket: #38bdf8;
+  --football: #34d399;
 }
 
 @theme inline {
@@ -68,6 +112,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-cricket: var(--cricket);
+  --color-football: var(--football);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
@@ -96,6 +143,52 @@
   }
 }
 
+/*
+ * Slim scrollbar for the per-sport match columns. Only the column list should
+ * ever scroll on desktop; the page itself stays put.
+ */
+.column-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent)
+    transparent;
+  overscroll-behavior: contain;
+}
+
+.column-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.column-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.column-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+  border-radius: 999px;
+}
+
+.column-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+}
+
+/* Subtle fade at the bottom edge of a scrollable column (desktop only: on
+ * mobile the page scrolls instead of the column). */
+@media (min-width: 1024px) {
+  .column-fade {
+    position: relative;
+  }
+
+  .column-fade::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1rem;
+    pointer-events: none;
+    background-image: linear-gradient(to top, var(--card), transparent);
+  }
+}
+
 /* Subtle depth behind the page heading; purely decorative. */
 .hero-glow {
   background-image:
@@ -106,7 +199,7 @@
     ),
     radial-gradient(
       ellipse 60% 100% at 88% -20%,
-      color-mix(in oklab, #3b82f6 12%, transparent),
+      color-mix(in oklab, var(--cricket) 12%, transparent),
       transparent 60%
     );
 }
@@ -125,6 +218,14 @@
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+  }
+
+  /* Theme changes fade slightly; users who prefer reduced motion get an
+     instant switch. */
+  body {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
 
   .reveal {

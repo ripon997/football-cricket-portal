@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Trophy } from "lucide-react";
 import { LoginForm } from "@/components/admin/login-form";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getSession } from "@/lib/auth";
 import { safeNextPath } from "@/lib/safe-redirect";
 
@@ -36,6 +37,10 @@ export default async function AdminLoginPage({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-70 hero-glow"
       />
+
+      <div className="absolute right-4 top-4 z-10">
+        <ThemeToggle />
+      </div>
 
       <div className="relative w-full max-w-sm">
         <Link

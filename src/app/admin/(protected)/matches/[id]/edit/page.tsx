@@ -50,6 +50,7 @@ export default async function AdminEditMatchPage({
           awayTeam: match.awayTeam,
           tournament: match.tournament,
           matchDate: match.matchDate,
+          endDate: match.endDate,
           matchTime: match.matchTime,
           venue: match.venue,
           cricketFormat: match.cricketFormat,

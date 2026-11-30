@@ -10,11 +10,12 @@ import {
 } from "@/lib/match-params";
 
 const OPTIONS: Array<{ value: MatchSport | null; label: string }> = [
-  { value: null, label: "All sports" },
-  { value: "football", label: "Football" },
+  { value: null, label: "All" },
   { value: "cricket", label: "Cricket" },
+  { value: "football", label: "Football" },
 ];
 
+/** Sport tabs; the active tab is reflected in the `sport` URL param. */
 export function SportTabs({ filters }: { filters: MatchFilterState }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -25,7 +26,7 @@ export function SportTabs({ filters }: { filters: MatchFilterState }) {
       role="group"
       aria-label="Filter by sport"
       className={cn(
-        "flex flex-wrap gap-1 rounded-lg border border-border bg-secondary/40 p-1 transition-opacity",
+        "flex shrink-0 gap-0.5 rounded-lg border border-border bg-secondary/50 p-0.5 transition-opacity",
         isPending && "opacity-70"
       )}
     >
@@ -43,7 +44,7 @@ export function SportTabs({ filters }: { filters: MatchFilterState }) {
               });
             }}
             className={cn(
-              "flex-1 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "rounded-md px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               isActive
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground"
