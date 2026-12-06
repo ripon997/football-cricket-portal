@@ -45,6 +45,11 @@
   --cricket: #0369a1;
   --football: #047857;
 
+  /* Admin-chosen match highlight (Text remains readable on tinted cards). */
+  --voltage-high: #b45309;
+  --voltage-high-glow: #f59e0b;
+  --voltage-low: #1d4ed8;
+
   --radius: 0.75rem;
 }
 
@@ -81,6 +86,10 @@
 
   --cricket: #38bdf8;
   --football: #34d399;
+
+  --voltage-high: #fbbf24;
+  --voltage-high-glow: #fbbf24;
+  --voltage-low: #93c5fd;
 }
 
 @theme inline {
@@ -114,6 +123,9 @@
 
   --color-cricket: var(--cricket);
   --color-football: var(--football);
+
+  --color-voltage-high: var(--voltage-high);
+  --color-voltage-low: var(--voltage-low);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -202,6 +214,23 @@
       color-mix(in oklab, var(--cricket) 12%, transparent),
       transparent 60%
     );
+}
+
+/*
+ * Voltage highlights. High gets a vivid accent ring, a soft glow and a slightly
+ * stronger surface tint; low gets a calm ring and tint with no glow. Both use
+ * the active theme's card/background so light and dark stay readable.
+ */
+.match-card-high {
+  background-color: color-mix(in oklab, var(--voltage-high) 12%, var(--card));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--voltage-high) 62%, transparent),
+    0 0 20px -6px color-mix(in oklab, var(--voltage-high-glow) 70%, transparent);
+}
+
+.match-card-low {
+  background-color: color-mix(in oklab, var(--voltage-low) 8%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--voltage-low) 42%, transparent);
 }
 
 @keyframes rise-in {

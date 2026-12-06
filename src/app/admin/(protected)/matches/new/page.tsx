@@ -34,6 +34,7 @@ export default async function AdminNewMatchPage() {
           matchDate: getTodayDhaka(),
           matchTime: "18:00",
           venue: "",
+          voltage: null,
           description: "",
         }}
       />

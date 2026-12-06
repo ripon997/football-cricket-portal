@@ -49,6 +49,7 @@ export function serializeMatch(document: MatchDocument): MatchDTO {
     timezone: document.timezone,
     venue: document.venue,
     cricketFormat: document.cricketFormat,
+    voltage: document.voltage,
     description: document.description,
     createdAt: new Date(document.createdAt).toISOString(),
     updatedAt: new Date(document.updatedAt).toISOString(),

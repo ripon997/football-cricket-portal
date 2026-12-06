@@ -41,16 +41,11 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-[110rem] flex-1 flex-col gap-2.5 px-3 py-3 sm:px-5 lg:min-h-0 lg:overflow-hidden"
+      className="mx-auto flex w-full max-w-[110rem] flex-1 flex-col gap-2 px-3 py-2.5 sm:px-5 lg:min-h-0 lg:overflow-hidden"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h1 className="text-sm font-bold tracking-tight text-foreground sm:text-base">
-          Football &amp; cricket fixtures{" "}
-          <span className="text-xs font-normal text-muted-foreground sm:text-sm">
-            · Dhaka (BST, UTC+6)
-          </span>
-        </h1>
-      </div>
+      {/* Kept for accessibility/SEO. The visible heading was removed so the
+          control bar and match columns get the extra vertical space. */}
+      <h1 className="sr-only">Football &amp; Cricket fixtures</h1>
 
       <Suspense fallback={<ScheduleSkeleton />}>
         <Schedule searchParams={searchParams} />
@@ -94,7 +89,7 @@ async function Schedule({ searchParams }: { searchParams: PageProps<"/">["search
       : `${result.total} ${result.total === 1 ? "fixture" : "fixtures"}`;
 
   return (
-    <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
+    <div className="flex min-h-0 flex-col gap-2 lg:flex-1">
       <ControlBar
         filters={filters}
         tournaments={tournaments}
@@ -120,7 +115,7 @@ async function Schedule({ searchParams }: { searchParams: PageProps<"/">["search
       ) : (
         <div
           className={cn(
-            "grid min-h-0 gap-2.5 lg:grid-rows-[minmax(0,1fr)] lg:flex-1",
+            "grid min-h-0 gap-2 lg:grid-rows-[minmax(0,1fr)] lg:flex-1",
             singleSport ? "grid-cols-1" : "lg:grid-cols-2"
           )}
         >

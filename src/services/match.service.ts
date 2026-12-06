@@ -14,7 +14,7 @@ import type { PublicMatchesQuery } from "@/validations/query";
 
 /** Fields every response may expose (password-like data does not exist here). */
 const MATCH_FIELDS =
-  "sport homeTeam awayTeam tournament matchDate endDate matchTime timezone venue cricketFormat description createdAt updatedAt";
+  "sport homeTeam awayTeam tournament matchDate endDate matchTime timezone venue cricketFormat voltage description createdAt updatedAt";
 
 export interface MatchListResult {
   data: MatchDTO[];
@@ -138,7 +138,12 @@ export async function getMatchById(id: string): Promise<MatchDTO | null> {
 
 export async function createMatch(data: CreateMatchInput): Promise<MatchDTO> {
   await connectToDatabase();
-  const document = await Match.create(data);
+  // `null` is the form/API "None" value, not a stored state: omit it so legacy
+  // documents and new fixtures both simply have no voltage field.
+  const { voltage, ...rest } = data;
+  const payload = voltage ? { ...rest, voltage } : rest;
+
+  const document = await Match.create(payload);
   return serializeMatch(document.toObject() as MatchDocument);
 }
 
@@ -207,18 +212,25 @@ export async function updateMatch(
 
   const setFields: Record<string, unknown> = { ...data };
   delete setFields.endDate;
+  delete setFields.voltage;
   if (isTest) setFields.endDate = effectiveEnd;
-
-  let update: Record<string, unknown> = { $set: setFields };
-
-  if (!isTest) {
-    const unset: Record<string, 1> = { endDate: 1 };
-    if (effectiveSport === "football") {
-      delete setFields.cricketFormat;
-      unset.cricketFormat = 1;
-    }
-    update = { $set: setFields, $unset: unset };
+  if (data.voltage === "high" || data.voltage === "low") {
+    setFields.voltage = data.voltage;
   }
+
+  const unset: Record<string, 1> = {};
+  if (!isTest) unset.endDate = 1;
+  if (effectiveSport === "football") {
+    delete setFields.cricketFormat;
+    unset.cricketFormat = 1;
+  }
+  // `null` clears an existing label; an omitted voltage leaves it untouched.
+  if (data.voltage === null) unset.voltage = 1;
+
+  const update: Record<string, unknown> =
+    Object.keys(unset).length > 0
+      ? { $set: setFields, $unset: unset }
+      : { $set: setFields };
 
   const document = await Match.findByIdAndUpdate(id, update, {
     returnDocument: "after",
@@ -259,6 +271,7 @@ export interface PublicMatch {
   matchTime: string;
   venue: string;
   cricketFormat?: string;
+  voltage?: "high" | "low";
 }
 
 export interface PublicMatchList {
@@ -281,6 +294,7 @@ function toPublicMatch(match: MatchDTO): PublicMatch {
     matchTime: match.matchTime,
     venue: match.venue,
     cricketFormat: match.cricketFormat,
+    voltage: match.voltage,
   };
 }
 

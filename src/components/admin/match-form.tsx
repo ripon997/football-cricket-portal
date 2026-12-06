@@ -44,6 +44,14 @@ const FORMAT_OPTIONS = [
   { value: "Test", label: "Test" },
 ] as const;
 
+/** Radix Select cannot use an empty string as an item value. */
+const VOLTAGE_NONE = "__none__";
+const VOLTAGE_OPTIONS = [
+  { value: VOLTAGE_NONE, label: "None" },
+  { value: "high", label: "High Voltage" },
+  { value: "low", label: "Low Voltage" },
+] as const;
+
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
@@ -103,6 +111,12 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
       // endDate only travels with cricket Test matches.
       endDate:
         isTestMatch && values.endDate?.trim() ? values.endDate.trim() : undefined,
+      // `null` tells the update service to clear an existing label; creates
+      // drop it. "None" is therefore a real, intentional value.
+      voltage:
+        values.voltage === "high" || values.voltage === "low"
+          ? values.voltage
+          : null,
     };
 
     try {
@@ -292,6 +306,42 @@ export function MatchForm({ mode, matchId, defaultValues }: MatchFormProps) {
               {...register("tournament")}
             />
             <FieldError id="tournament-error" message={errors.tournament?.message} />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="voltage">Voltage</Label>
+            <Controller
+              name="voltage"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value ?? VOLTAGE_NONE}
+                  onValueChange={(value) =>
+                    field.onChange(value === VOLTAGE_NONE ? null : value)
+                  }
+                >
+                  <SelectTrigger
+                    id="voltage"
+                    className="w-full"
+                    aria-invalid={Boolean(errors.voltage) || undefined}
+                    aria-describedby={errors.voltage ? "voltage-error" : undefined}
+                  >
+                    <SelectValue placeholder="Select voltage" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VOLTAGE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FieldError id="voltage-error" message={errors.voltage?.message} />
+            <p className="text-xs text-muted-foreground">
+              Optional highlight on the public card.
+            </p>
           </div>
 
           {isTest ? (

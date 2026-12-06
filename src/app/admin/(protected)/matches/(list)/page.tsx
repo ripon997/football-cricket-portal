@@ -19,6 +19,7 @@ import {
 import { listMatches } from "@/services/match.service";
 import { AdminMatchesFilters } from "@/components/admin/matches-filters";
 import { AdminMatchActions } from "@/components/admin/match-actions";
+import { VoltageBadge } from "@/components/voltage-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,7 +105,7 @@ export default async function AdminMatchesPage({
         </div>
       ) : (
         <div className="rounded-2xl border border-border bg-card/60">
-          <Table className="min-w-[56rem]">
+          <Table className="min-w-[60rem]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-28">Sport</TableHead>
@@ -114,6 +115,7 @@ export default async function AdminMatchesPage({
                 <TableHead className="w-28">Time</TableHead>
                 <TableHead className="min-w-40">Venue</TableHead>
                 <TableHead className="w-24">Format</TableHead>
+                <TableHead className="hidden w-28 md:table-cell">Voltage</TableHead>
                 <TableHead className="w-24 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -139,6 +141,11 @@ export default async function AdminMatchesPage({
                       <span className="block truncate text-xs text-muted-foreground">
                         vs {match.awayTeam}
                       </span>
+                      {match.voltage && (
+                        <span className="mt-1 block md:hidden">
+                          <VoltageBadge voltage={match.voltage} />
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className="max-w-56 truncate text-muted-foreground">
                       {match.tournament}
@@ -168,6 +175,18 @@ export default async function AdminMatchesPage({
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground/60" aria-label="Not applicable">
+                          —
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {match.voltage ? (
+                        <VoltageBadge voltage={match.voltage} />
+                      ) : (
+                        <span
+                          className="text-muted-foreground/60"
+                          aria-label="No voltage"
+                        >
                           —
                         </span>
                       )}

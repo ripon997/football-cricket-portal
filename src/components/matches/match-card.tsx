@@ -1,4 +1,5 @@
 import { MapPin } from "lucide-react";
+import { VoltageBadge } from "@/components/voltage-badge";
 import {
   formatDateShort,
   formatDayOfSpan,
@@ -47,18 +48,21 @@ export function MatchCard({ match, view, currentDate }: MatchCardProps) {
         "transition-colors duration-150 hover:bg-accent/30 motion-reduce:transition-none",
         isCricket
           ? "border-l-cricket hover:border-cricket/50"
-          : "border-l-football hover:border-football/50"
+          : "border-l-football hover:border-football/50",
+        match.voltage === "high" && "match-card-high",
+        match.voltage === "low" && "match-card-low"
       )}
     >
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
         <time
           dateTime={`${match.matchDate}T${match.matchTime}:00+06:00`}
           className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-bold leading-5 tabular-nums text-secondary-foreground"
         >
           {formatTime12h(match.matchTime)}
         </time>
+        <VoltageBadge voltage={match.voltage} />
         <span
-          className="min-w-0 truncate rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+          className="ms-auto min-w-0 truncate rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
           title={match.tournament}
         >
           {match.tournament}

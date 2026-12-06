@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Layout-matched placeholder for the compact card schedule. */
 export function ScheduleSkeleton() {
   return (
-    <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1" aria-busy="true" aria-live="polite">
+    <div className="flex min-h-0 flex-col gap-2 lg:flex-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">Loading matches…</span>
 
       <div className="rounded-xl border border-border bg-card/70 px-2 py-2">
@@ -20,7 +20,7 @@ export function ScheduleSkeleton() {
         <Skeleton className="h-3 w-20" />
       </div>
 
-      <div className="grid min-h-0 gap-2.5 lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:grid-cols-2">
+      <div className="grid min-h-0 gap-2 lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:grid-cols-2">
         {["Cricket", "Football"].map((label) => (
           <div
             key={label}
@@ -30,7 +30,7 @@ export function ScheduleSkeleton() {
               <Skeleton className="h-3.5 w-20" />
               <Skeleton className="h-4 w-16 rounded-full" />
             </div>
-            <div             className="grid grid-cols-1 gap-2 p-2 @min-[560px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 p-2 @min-[648px]:grid-cols-2">
               {Array.from({ length: 6 }, (_, index) => (
                 <div
                   key={index}

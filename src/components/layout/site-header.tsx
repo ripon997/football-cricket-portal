@@ -21,8 +21,11 @@ export function SiteHeader() {
             <span className="block text-xs font-bold uppercase tracking-[0.2em] text-primary">
               Matchday
             </span>
-            <span className="block text-[11px] text-muted-foreground">
-              Sports schedule
+            <span
+              className="block max-w-[11rem] truncate text-[11px] text-muted-foreground"
+              title="Football & Cricket fixtures"
+            >
+              Football &amp; Cricket fixtures
             </span>
           </span>
         </Link>

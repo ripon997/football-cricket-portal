@@ -3,6 +3,8 @@ import { daysBetween, isValidDateStr, isValidTimeStr } from "@/lib/date";
 
 export type Sport = "football" | "cricket";
 export type CricketFormat = "T20" | "ODI" | "Test";
+/** Admin-chosen highlight label. Absent means no label. */
+export type Voltage = "high" | "low";
 
 /**
  * Plain document shape (no `Document` inheritance) so `.lean()` results can be
@@ -26,6 +28,8 @@ export interface MatchAttrs {
   timezone: string; // default "Asia/Dhaka"
   venue: string;
   cricketFormat?: CricketFormat; // required for cricket, absent for football
+  /** Optional admin highlight; legacy documents simply have no value. */
+  voltage?: Voltage;
   description?: string;
 }
 
@@ -93,6 +97,10 @@ const MatchSchema = new Schema<MatchAttrs>(
       },
     },
     description: { type: String, trim: true, maxlength: 1000 },
+    voltage: {
+      type: String,
+      enum: ["high", "low"],
+    },
   },
   { timestamps: true }
 );

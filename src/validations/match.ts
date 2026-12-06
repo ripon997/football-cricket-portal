@@ -3,6 +3,7 @@ import { daysBetween, isValidDateStr, isValidTimeStr } from "@/lib/date";
 
 export const SportSchema = z.enum(["football", "cricket"]);
 export const CricketFormatSchema = z.enum(["T20", "ODI", "Test"]);
+export const VoltageSchema = z.enum(["high", "low"]);
 
 /** A Test match may span at most 5 days, i.e. endDate - matchDate <= 4. */
 export const MAX_TEST_SPAN_DAYS = 4;
@@ -39,6 +40,11 @@ const matchFields = z.object({
   matchTime: timeField,
   venue: text(100, "venue"),
   cricketFormat: CricketFormatSchema.optional(),
+  /**
+   * Optional admin highlight. `null` is an explicit "clear" for updates; an
+   * omitted value leaves the stored label untouched.
+   */
+  voltage: VoltageSchema.nullish(),
   description: z
     .string()
     .trim()

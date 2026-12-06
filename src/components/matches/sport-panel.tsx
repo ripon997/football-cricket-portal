@@ -86,9 +86,13 @@ export function SportPanel({
             <ol
               className={cn(
                 "grid grid-cols-1 gap-2",
+                // Keep every card at least ~320px wide: a column narrower than
+                // ~648px of content gets one card per row, then two. A
+                // single-sport view never goes beyond three columns, so cards
+                // stay generous.
                 wide
-                  ? "@min-[560px]:grid-cols-2 @min-[900px]:grid-cols-3 @min-[1250px]:grid-cols-4"
-                  : "@min-[560px]:grid-cols-2"
+                  ? "@min-[648px]:grid-cols-2 @min-[1400px]:grid-cols-3"
+                  : "@min-[648px]:grid-cols-2"
               )}
             >
               {matches.map((match) => (

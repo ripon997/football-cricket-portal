@@ -111,7 +111,7 @@ export function TeamSearch({ filters, onAfterNavigate }: TeamSearchProps) {
             setHasText(event.currentTarget.value.length > 0);
             schedule(event.currentTarget.value);
           }}
-          placeholder="Team, venue or tournament"
+          placeholder="Team, venue or tour"
           autoComplete="off"
           className={cn(
             "h-8 w-full min-w-0 pl-7 pr-7 text-xs sm:w-48 [&::-webkit-search-cancel-button]:appearance-none",

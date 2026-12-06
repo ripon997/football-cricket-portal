@@ -54,6 +54,7 @@ export default async function AdminEditMatchPage({
           matchTime: match.matchTime,
           venue: match.venue,
           cricketFormat: match.cricketFormat,
+          voltage: match.voltage ?? null,
           description: match.description ?? "",
         }}
       />
