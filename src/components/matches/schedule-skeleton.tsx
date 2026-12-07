@@ -24,24 +24,25 @@ export function ScheduleSkeleton() {
         {["Cricket", "Football"].map((label) => (
           <div
             key={label}
-            className="@container flex flex-col overflow-hidden rounded-xl border border-border border-t-2 border-t-border bg-card/60"
+            className="@container flex flex-col lg:min-h-0 lg:flex-1"
           >
-            <div className="flex items-center justify-between border-b border-border/70 px-3 py-2">
-              <Skeleton className="h-3.5 w-20" />
+            <div className="flex items-center gap-3 px-1 pb-2">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-px flex-1 rounded-none" />
               <Skeleton className="h-4 w-16 rounded-full" />
             </div>
-            <div className="grid grid-cols-1 gap-2 p-2 @min-[648px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 px-1 py-1 @min-[648px]:grid-cols-2">
               {Array.from({ length: 6 }, (_, index) => (
                 <div
                   key={index}
-                  className="flex h-[92px] flex-col gap-1.5 rounded-lg border border-border bg-card p-2.5"
+                  className="flex h-[132px] flex-col gap-3 rounded-2xl border border-slate-300 bg-white p-4 shadow-sm shadow-slate-900/10 dark:border-white/20 dark:bg-zinc-900 dark:shadow-black/40"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <Skeleton className="h-4 w-16" />
-                    <Skeleton className="h-3.5 w-24" />
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-5 w-16" />
+                    <Skeleton className="ms-auto h-5 w-24 rounded-full" />
                   </div>
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="mt-auto h-3 w-2/3" />
+                  <Skeleton className="h-5 w-full" />
+                  <Skeleton className="mt-auto h-4 w-2/3" />
                 </div>
               ))}
             </div>

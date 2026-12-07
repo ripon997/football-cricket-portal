@@ -3,7 +3,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-dvh flex-col bg-slate-50 dark:bg-zinc-950 lg:h-dvh lg:overflow-hidden">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"

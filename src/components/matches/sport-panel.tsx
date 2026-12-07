@@ -10,14 +10,12 @@ const SPORT_META = {
     emptyLabel: "No cricket matches",
     icon: CircleDot,
     text: "text-cricket",
-    border: "border-t-cricket",
   },
   football: {
     label: "Football",
     emptyLabel: "No football matches",
     icon: Goal,
     text: "text-football",
-    border: "border-t-football",
   },
 } as const;
 
@@ -52,40 +50,32 @@ export function SportPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className={cn(
-        "flex flex-col overflow-hidden rounded-xl border border-border border-t-2 bg-card/60",
-        meta.border,
-        "lg:min-h-0 lg:flex-1"
-      )}
+      className="flex flex-col lg:min-h-0 lg:flex-1"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-card/80 px-3 py-1.5">
+      <header className="flex shrink-0 items-center gap-3 px-1 pb-2">
         <h2
           id={headingId}
-          className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.12em] text-foreground"
+          className="flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-foreground"
         >
-          <Icon className={cn("size-3.5 shrink-0", meta.text)} aria-hidden="true" />
+          <Icon className={cn("size-4 shrink-0", meta.text)} aria-hidden="true" />
           {meta.label}
         </h2>
-        <p className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-secondary-foreground">
+        <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+        <p className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
           {total} {total === 1 ? "match" : "matches"}
         </p>
       </header>
 
       {matches.length === 0 ? (
-        <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+        <p className="px-1 py-6 text-center text-xs text-muted-foreground">
           {meta.emptyLabel}
         </p>
       ) : (
         <div className="column-fade relative lg:min-h-0 lg:flex-1">
-          <div
-            className={cn(
-              "column-scroll @container lg:h-full lg:overflow-y-auto",
-              "px-2 py-2"
-            )}
-          >
+          <div className="column-scroll @container px-1 py-1 lg:h-full lg:overflow-y-auto">
             <ol
               className={cn(
-                "grid grid-cols-1 gap-2",
+                "grid grid-cols-1 gap-2.5",
                 // Keep every card at least ~320px wide: a column narrower than
                 // ~648px of content gets one card per row, then two. A
                 // single-sport view never goes beyond three columns, so cards

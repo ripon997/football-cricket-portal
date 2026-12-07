@@ -20,6 +20,9 @@ interface MatchCardProps {
  * One compact fixture card: time + tournament, the two teams as the focal
  * point, then venue, either a date hint (range view / multi-day) and the
  * cricket format. Schedule information only — no scores, status or logos.
+ *
+ * The surface stays neutral in every state. High-voltage fixtures get a thin
+ * left accent rail and a faint warm tint only, never a full coloured card.
  */
 export function MatchCard({ match, view, currentDate }: MatchCardProps) {
   const isCricket = match.sport === "cricket";
@@ -43,44 +46,44 @@ export function MatchCard({ match, view, currentDate }: MatchCardProps) {
 
   return (
     <article
+      aria-label={`${match.homeTeam} versus ${match.awayTeam}`}
       className={cn(
-        "flex h-full flex-col gap-1 rounded-lg border border-border border-l-2 bg-card p-2.5",
-        "transition-colors duration-150 hover:bg-accent/30 motion-reduce:transition-none",
-        isCricket
-          ? "border-l-cricket hover:border-cricket/50"
-          : "border-l-football hover:border-football/50",
-        match.voltage === "high" && "match-card-high",
-        match.voltage === "low" && "match-card-low"
+        "relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border border-slate-300 bg-white p-4 shadow-sm shadow-slate-900/10 sm:p-5",
+        "transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "dark:border-white/20 dark:bg-zinc-900 dark:shadow-black/40 dark:hover:border-white/30",
+        match.voltage === "high" && "match-card-high"
       )}
     >
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-h-7 min-w-0 items-center gap-2">
         <time
           dateTime={`${match.matchDate}T${match.matchTime}:00+06:00`}
-          className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-bold leading-5 tabular-nums text-secondary-foreground"
+          className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-semibold leading-none tabular-nums text-secondary-foreground"
         >
           {formatTime12h(match.matchTime)}
         </time>
         <VoltageBadge voltage={match.voltage} />
         <span
-          className="ms-auto min-w-0 truncate rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+          className="ms-auto min-w-0 truncate rounded-full bg-muted/60 px-2.5 py-1 text-xs font-medium text-muted-foreground"
           title={match.tournament}
         >
           {match.tournament}
         </span>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1.5">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 sm:gap-x-3">
         <span
-          className="line-clamp-2 min-w-0 text-[13px] font-bold leading-snug text-foreground"
+          className="min-w-0 truncate text-base font-semibold tracking-tight text-foreground sm:text-lg"
           title={match.homeTeam}
         >
           {match.homeTeam}
         </span>
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          vs
+        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          VS
         </span>
         <span
-          className="line-clamp-2 min-w-0 text-right text-[13px] font-bold leading-snug text-foreground"
+          className="min-w-0 truncate text-right text-base font-semibold tracking-tight text-foreground sm:text-lg"
           title={match.awayTeam}
         >
           {match.awayTeam}
@@ -88,7 +91,7 @@ export function MatchCard({ match, view, currentDate }: MatchCardProps) {
       </div>
 
       {(dateLabel || dayLabel) && (
-        <p className="flex min-w-0 items-center gap-1 text-[10px] font-medium text-muted-foreground">
+        <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
           {dateLabel && (
             <time dateTime={match.matchDate} className="truncate">
               {dateLabel}
@@ -99,14 +102,14 @@ export function MatchCard({ match, view, currentDate }: MatchCardProps) {
         </p>
       )}
 
-      <div className="mt-auto flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-        <MapPin className="size-3 shrink-0" aria-hidden="true" />
+      <div className="mt-auto flex min-w-0 items-center gap-2 text-xs text-muted-foreground sm:text-sm">
+        <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
         <span className="sr-only">Venue:</span>
         <span className="min-w-0 flex-1 truncate" title={match.venue}>
           {match.venue}
         </span>
         {isCricket && match.cricketFormat && (
-          <span className="shrink-0 rounded border border-cricket/40 bg-cricket/10 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-cricket">
+          <span className="shrink-0 rounded-md border border-border/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             {match.cricketFormat}
           </span>
         )}

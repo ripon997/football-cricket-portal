@@ -197,7 +197,7 @@
     bottom: 0;
     height: 1rem;
     pointer-events: none;
-    background-image: linear-gradient(to top, var(--card), transparent);
+    background-image: linear-gradient(to top, var(--background), transparent);
   }
 }
 
@@ -217,20 +217,38 @@
 }
 
 /*
- * Voltage highlights. High gets a vivid accent ring, a soft glow and a slightly
- * stronger surface tint; low gets a calm ring and tint with no glow. Both use
- * the active theme's card/background so light and dark stay readable.
+ * High-voltage highlight. The card keeps its neutral surface: a 3px
+ * orange-to-red rail on the left plus a faint warm radial tint from the
+ * top-left. Low voltage has no card treatment at all; only its badge changes.
  */
 .match-card-high {
-  background-color: color-mix(in oklab, var(--voltage-high) 12%, var(--card));
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--voltage-high) 62%, transparent),
-    0 0 20px -6px color-mix(in oklab, var(--voltage-high-glow) 70%, transparent);
+  background-image: radial-gradient(
+    110% 80% at 0% 0%,
+    color-mix(in oklab, var(--voltage-high-glow) 8%, transparent),
+    transparent 58%
+  );
 }
 
-.match-card-low {
-  background-color: color-mix(in oklab, var(--voltage-low) 8%, var(--card));
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--voltage-low) 42%, transparent);
+.match-card-high::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--color-orange-500),
+    var(--color-red-600)
+  );
+  pointer-events: none;
+}
+
+.dark .match-card-high {
+  background-image: radial-gradient(
+    110% 80% at 0% 0%,
+    color-mix(in oklab, var(--voltage-high-glow) 6%, transparent),
+    transparent 58%
+  );
 }
 
 @keyframes rise-in {
