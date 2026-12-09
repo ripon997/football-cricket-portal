@@ -26,6 +26,7 @@ interface MatchCardProps {
  */
 export function MatchCard({ match, view, currentDate }: MatchCardProps) {
   const isCricket = match.sport === "cricket";
+  const isTest = isCricket && match.cricketFormat === "Test";
   const isMultiDay = Boolean(match.endDate && match.endDate !== match.matchDate);
 
   const dayLabel =
@@ -99,6 +100,16 @@ export function MatchCard({ match, view, currentDate }: MatchCardProps) {
           )}
           {dateLabel && dayLabel && <span aria-hidden="true">·</span>}
           {dayLabel && <span className="shrink-0">{dayLabel}</span>}
+        </p>
+      )}
+
+      {!isTest && (
+        <p
+          className="min-w-0 truncate text-xs font-medium text-muted-foreground"
+          title={match.description || undefined}
+          aria-hidden={match.description ? undefined : true}
+        >
+          {match.description || "\u00A0"}
         </p>
       )}
 

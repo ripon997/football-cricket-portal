@@ -272,6 +272,7 @@ export interface PublicMatch {
   venue: string;
   cricketFormat?: string;
   voltage?: "high" | "low";
+  description?: string;
 }
 
 export interface PublicMatchList {
@@ -295,6 +296,7 @@ function toPublicMatch(match: MatchDTO): PublicMatch {
     venue: match.venue,
     cricketFormat: match.cricketFormat,
     voltage: match.voltage,
+    description: match.description,
   };
 }
 
