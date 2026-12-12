@@ -127,6 +127,21 @@ const MONTHS_SHORT = [
   "Dec",
 ] as const;
 
+const MONTHS_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
 const WEEKDAYS_LONG = [
   "Sunday",
   "Monday",
@@ -147,6 +162,13 @@ export function formatDateShort(dateStr: string): string {
   if (!isValidDateStr(dateStr)) return dateStr;
   const { year, month, day } = parseDateParts(dateStr);
   return `${day} ${MONTHS_SHORT[month - 1]} ${year}`;
+}
+
+/** "2026-11-26" -> "26 November". Same Dhaka wall-clock parsing, no year. */
+export function formatDayMonth(dateStr: string): string {
+  if (!isValidDateStr(dateStr)) return dateStr;
+  const { month, day } = parseDateParts(dateStr);
+  return `${day} ${MONTHS_LONG[month - 1]}`;
 }
 
 /** "2026-11-26" -> "Thu, 26 Nov 2026". */

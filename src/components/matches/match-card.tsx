@@ -2,6 +2,7 @@ import { MapPin } from "lucide-react";
 import { VoltageBadge } from "@/components/voltage-badge";
 import {
   formatDateShort,
+  formatDayMonth,
   formatDayOfSpan,
   formatMatchDateRange,
   formatTime12h,
@@ -104,12 +105,19 @@ export function MatchCard({ match, view, currentDate }: MatchCardProps) {
       )}
 
       {!isTest && (
-        <p
-          className="min-w-0 truncate text-xs font-medium text-muted-foreground"
-          title={match.description || undefined}
-          aria-hidden={match.description ? undefined : true}
-        >
-          {match.description || "\u00A0"}
+        <p className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+          <span
+            className="min-w-0 flex-1 truncate"
+            title={match.description || undefined}
+          >
+            {match.description}
+          </span>
+          <time
+            dateTime={match.matchDate}
+            className="shrink-0 whitespace-nowrap tabular-nums"
+          >
+            {formatDayMonth(match.matchDate)}
+          </time>
         </p>
       )}
 

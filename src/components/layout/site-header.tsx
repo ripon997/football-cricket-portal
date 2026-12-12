@@ -1,9 +1,17 @@
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { Trophy, Tv } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
+const LIVE_TV_LINK_CLASS =
+  "flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-red-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-[filter,transform] duration-150 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:active:scale-100 sm:min-h-10";
+
+const LIVE_TV_LINKS = [
+  { label: "Live TV 1", href: "http://172.23.17.10/" },
+  { label: "Live TV 2", href: "http://172.23.171.10/" },
+] as const;
+
 /**
- * Static server component. Links point at the homepage with a sport filter, so
+ * Static server component. The live TV buttons are plain external links, so
  * nothing here depends on the current request or on the date.
  */
 export function SiteHeader() {
@@ -30,32 +38,21 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Primary">
-          <ul className="flex flex-wrap items-center gap-1 text-sm">
-            <li>
-              <Link
-                href="/"
-                className="rounded-md px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Schedule
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/?sport=football"
-                className="rounded-md px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Football
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/?sport=cricket"
-                className="rounded-md px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Cricket
-              </Link>
-            </li>
+        <nav aria-label="Primary" className="w-full sm:w-auto">
+          <ul className="flex flex-wrap items-center gap-2 text-sm sm:justify-end">
+            {LIVE_TV_LINKS.map(({ label, href }) => (
+              <li key={href} className="min-w-0 flex-1 sm:flex-none">
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={LIVE_TV_LINK_CLASS}
+                >
+                  <Tv className="size-4 shrink-0" aria-hidden="true" />
+                  {label}
+                </a>
+              </li>
+            ))}
             <li className="hidden ps-1 sm:block">
               <span className="rounded-full border border-border bg-secondary/60 px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
                 Dhaka · BST (UTC+6)
